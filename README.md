@@ -21,6 +21,8 @@
 > [!IMPORTANT]
 > BeatFlow is not affiliated with, endorsed by, or connected to YouTube or Google. Use it at your own discretion.
 
+> [!IMPORTANT]
+> BeatFlow is a feature-enhanced fork of [BitChord](https://github.com/kushagrasinghx/BitChord), independently developed with significant architectural changes and additional features.
 ---
 
 <div align="center">
