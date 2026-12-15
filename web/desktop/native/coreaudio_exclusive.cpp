@@ -28,6 +28,7 @@ struct ExclusiveDeviceInfo {
   std::string enumerator;
   bool isDefault = false;
   bool isExternal = false;
+  bool isBluetooth = false;
   uint32_t defaultSampleRateHz = 44100;
   uint32_t defaultChannels = 2;
   uint32_t defaultBitDepth = 24;
@@ -166,7 +167,8 @@ static uint32_t CountOutputChannels(AudioObjectID dev) {
   return ch;
 }
 
-static void DescribeTransport(UInt32 transport, std::string& enumerator, std::string& kind, bool& isExternal) {
+static void DescribeTransport(UInt32 transport, std::string& enumerator, std::string& kind, bool& isExternal, bool& isBluetooth) {
+  isBluetooth = false;
   switch (transport) {
     case kAudioDeviceTransportTypeUSB:
       enumerator = "USB";
@@ -187,8 +189,13 @@ static void DescribeTransport(UInt32 transport, std::string& enumerator, std::st
       break;
     case kAudioDeviceTransportTypeBluetooth:
     case kAudioDeviceTransportTypeBluetoothLE:
-    case kAudioDeviceTransportTypeAirPlay:
       enumerator = "Bluetooth";
+      kind = "headphones";
+      isExternal = false;
+      isBluetooth = true;
+      break;
+    case kAudioDeviceTransportTypeAirPlay:
+      enumerator = "AirPlay";
       kind = "headphones";
       isExternal = false;
       break;
@@ -240,7 +247,7 @@ static std::vector<ExclusiveDeviceInfo> EnumerateOutputDevices() {
     info.name = name;
     info.isDefault = (dev == defaultOut);
     info.defaultChannels = outCh;
-    DescribeTransport(transport, info.enumerator, info.kind, info.isExternal);
+    DescribeTransport(transport, info.enumerator, info.kind, info.isExternal, info.isBluetooth);
 
     // Check analog headphone jack on Built-In output devices.
     if (!info.isExternal && transport == kAudioDeviceTransportTypeBuiltIn) {
@@ -915,6 +922,7 @@ static napi_value ListDevicesJs(napi_env env, napi_callback_info) {
     napi_set_named_property(env, item, "enumerator", MakeString(env, d.enumerator));
     napi_set_named_property(env, item, "isDefault", MakeBool(env, d.isDefault));
     napi_set_named_property(env, item, "isExternal", MakeBool(env, d.isExternal));
+    napi_set_named_property(env, item, "isBluetooth", MakeBool(env, d.isBluetooth));
     napi_set_named_property(env, item, "defaultSampleRateHz", MakeUint32(env, d.defaultSampleRateHz));
     napi_set_named_property(env, item, "defaultChannels", MakeUint32(env, d.defaultChannels));
     napi_set_named_property(env, item, "defaultBitDepth", MakeUint32(env, d.defaultBitDepth));

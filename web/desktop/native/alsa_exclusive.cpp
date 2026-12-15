@@ -154,6 +154,7 @@ struct ExclusiveDeviceInfo {
   std::string enumerator;
   bool isDefault = false;
   bool isExternal = false;
+  bool isBluetooth = false;
   uint32_t defaultSampleRateHz = 48000;
   uint32_t defaultChannels = 2;
   uint32_t defaultBitDepth = 24;
@@ -308,16 +309,21 @@ static std::vector<ExclusiveDeviceInfo> EnumerateOutputDevices() {
         std::string devName = g_alsa.snd_pcm_info_get_name(pcmInfo) ?: "";
         std::string hwId = "hw:" + std::to_string(card) + "," + std::to_string(dev);
 
+        bool isBluetooth = ContainsIgnoreCase(cardName, "bluetooth") ||
+                           ContainsIgnoreCase(longName, "bluetooth") ||
+                           ContainsIgnoreCase(driver, "bluez") ||
+                           ContainsIgnoreCase(devName, "bluetooth");
         bool isHdmi = ContainsIgnoreCase(devName, "hdmi") || ContainsIgnoreCase(devName, "displayport");
         bool isHeadphones = ContainsIgnoreCase(devName, "headphone");
-        bool isExternal = isUsb || isHdmi || isHeadphones;
+        bool isExternal = !isBluetooth && (isUsb || isHdmi || isHeadphones);
 
         ExclusiveDeviceInfo info;
         info.id = hwId;
         info.name = devName.empty() ? cardName : (cardName + " (" + devName + ")");
-        info.enumerator = isUsb ? "USB" : (isHdmi ? "HDMI" : (driver.empty() ? "ALSA" : driver));
-        info.kind = isUsb ? "dac" : (isHdmi ? "hdmi" : (isHeadphones ? "headphones" : "speakers"));
+        info.enumerator = isBluetooth ? "Bluetooth" : (isUsb ? "USB" : (isHdmi ? "HDMI" : (driver.empty() ? "ALSA" : driver)));
+        info.kind = isBluetooth ? "headphones" : (isUsb ? "dac" : (isHdmi ? "hdmi" : (isHeadphones ? "headphones" : "speakers")));
         info.isExternal = isExternal;
+        info.isBluetooth = isBluetooth;
         info.isDefault = !firstAssignedDefault;
         firstAssignedDefault = true;
         result.push_back(std::move(info));
@@ -1002,6 +1008,7 @@ static napi_value ListDevicesJs(napi_env env, napi_callback_info) {
     napi_set_named_property(env, item, "enumerator", MakeString(env, d.enumerator));
     napi_set_named_property(env, item, "isDefault", MakeBool(env, d.isDefault));
     napi_set_named_property(env, item, "isExternal", MakeBool(env, d.isExternal));
+    napi_set_named_property(env, item, "isBluetooth", MakeBool(env, d.isBluetooth));
     napi_set_named_property(env, item, "defaultSampleRateHz", MakeUint32(env, d.defaultSampleRateHz));
     napi_set_named_property(env, item, "defaultChannels", MakeUint32(env, d.defaultChannels));
     napi_set_named_property(env, item, "defaultBitDepth", MakeUint32(env, d.defaultBitDepth));
